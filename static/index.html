@@ -1,21 +1,24 @@
+<!-- Lucian UX/UI Prompt #219 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#219 -->
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111b24">
+  <meta name="theme-color" content="#101936">
   <meta name="description" content="MoniLite — 轻量、实时、优雅的服务器资源监控">
   <title>MoniLite · 服务器监控</title>
-  <link rel="icon" href="/favicon.svg?v=1.4.0" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=1.4.0">
-  <link rel="stylesheet" href="/auth.css?v=1.5.0">
-  <link rel="stylesheet" href="/resources.css?v=1.3.0">
-  <link rel="stylesheet" href="/ports.css?v=1.3.0">
-  <script src="/app.js?v=1.5.1" defer></script>
-  <script src="/resources.js?v=1.4.0" defer></script>
-  <script src="/ports.js?v=1.3.0" defer></script>
-  <script src="/alerts.js?v=1.5.1" defer></script>
-  <script src="/auth.js?v=1.5.1" defer></script>
+  <link rel="icon" href="/favicon.svg?v=1.5.2" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=1.5.2">
+  <link rel="stylesheet" href="/auth.css?v=1.5.2">
+  <link rel="stylesheet" href="/resources.css?v=1.5.2">
+  <link rel="stylesheet" href="/ports.css?v=1.5.2">
+  <link rel="stylesheet" href="/lucian.css?v=1.5.4">
+  <link rel="stylesheet" href="/monitor.css?v=1.5.4">
+  <script src="/app.js?v=1.5.4" defer></script>
+  <script src="/resources.js?v=1.5.2" defer></script>
+  <script src="/ports.js?v=1.5.2" defer></script>
+  <script src="/alerts.js?v=1.5.2" defer></script>
+  <script src="/auth.js?v=1.5.2" defer></script>
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true"><defs>
@@ -43,17 +46,32 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-11 11M10 3H3v18h18v-7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
   </defs></svg>
 
   <section class="auth-screen" id="auth-screen" aria-label="账户登录">
-    <div class="auth-story"><a class="brand" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）" title="GitHub 项目"><span class="brand-mark">M</span><span>MoniLite<span class="brand-period">.</span></span><small>MONITOR</small></a><div class="auth-story-copy"><div class="eyebrow"><span class="dot"></span> LESS SETUP. MORE INSIGHT.</div><h1>你的服务器，<br>尽在掌握<span>.</span></h1><p>从系统资源到 Docker 容器，<br>一个轻量面板，看清每一刻运行状态。</p><div class="auth-preview"><div class="auth-preview-heading"><span><span class="dot pulse"></span> SERVER OVERVIEW</span><span>MoniLite.</span></div><div class="auth-preview-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="auth-preview-footer"><span>CPU & MEMORY</span><span>随时了解 · 从容管理</span></div></div><div class="auth-story-tags"><span>轻量部署</span><span>实时洞察</span><span>移动友好</span></div></div><div class="auth-story-footer">小而轻，清晰可见。<span>SELF-HOSTED / YOUR DATA</span></div></div>
-    <div class="auth-form-side"><div class="auth-form-card" id="auth-panel"><div class="loading-state"><span class="loading-spinner"></span><strong>正在连接 MoniLite</strong></div></div><p class="auth-form-footer">属于你的服务器，也属于你的工作空间。</p></div>
+    <div class="auth-story">
+      <a class="brand" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）" title="GitHub 项目"><img src="/favicon.svg?v=1.5.2" width="36" height="36" alt="">MoniLite</a>
+      <div class="auth-visual">
+        <img class="server-art" src="/server-stack.svg?v=1.5.2" width="800" height="520" alt="">
+        <div class="auth-story-copy">
+          <h1>服务器状态，一目了然</h1>
+          <p>实时监控系统资源、网络流量与 Docker 容器</p>
+        </div>
+      </div>
+    </div>
+    <div class="auth-form-side">
+      <span class="ux u219"><button type="button" class="u219-tg" aria-label="切换至深色模式" aria-pressed="false"><svg class="u219-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg><svg class="u219-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.6 5.6 0 0 1 6.2 2.5a5.6 5.6 0 1 0 7.3 7.3z" fill="currentColor"/></svg></button></span>
+      <div class="auth-form-card" id="auth-panel">
+        <div class="loading-state"><span class="loading-spinner"></span><strong>正在连接 MoniLite</strong></div>
+      </div>
+    </div>
   </section>
   <div class="sidebar-overlay" id="sidebar-overlay"></div>
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）" title="GitHub 项目"><span class="brand-mark">M<span></span></span><span>MoniLite<span class="brand-period">.</span></span><small>MONITOR</small></a>
-    <div class="workspace"><span class="workspace-icon"><svg class="icon"><use href="#i-server"/></svg></span><div><strong>我的服务器</strong><span>Personal workspace</span></div><span class="workspace-dot"></span></div>
-    <div class="nav-label">工作空间</div>
+    <a class="brand" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）" title="GitHub 项目"><img src="/favicon.svg?v=1.5.2" width="36" height="36" alt="">MoniLite</a>
+    <div class="workspace"><span class="workspace-icon"><svg class="icon"><use href="#i-server"/></svg></span><div><strong>本机服务器</strong><span id="workspace-host">等待连接</span></div></div>
+    <div class="nav-label">监控</div>
     <nav aria-label="主导航">
       <a href="#overview" data-page="overview" class="nav-item active"><svg class="icon"><use href="#i-grid"/></svg><span>概览</span><span class="nav-active-dot"></span></a>
       <a href="#resources" data-page="resources" class="nav-item"><svg class="icon"><use href="#i-chart"/></svg><span>资源监控</span></a>
@@ -61,10 +79,9 @@
       <a href="#ports" data-page="ports" class="nav-item"><svg class="icon"><use href="#i-network"/></svg><span>端口管理</span></a>
       <a href="#alerts" data-page="alerts" data-admin-nav class="nav-item" hidden><svg class="icon"><use href="#i-bell"/></svg><span>告警通知</span></a>
     </nav>
-    <div class="nav-label nav-label-system">偏好设置</div>
+    <div class="nav-label nav-label-system">系统</div>
     <a href="#settings" data-page="settings" class="nav-item"><svg class="icon"><use href="#i-settings"/></svg><span>设置</span></a>
     <div class="sidebar-bottom">
-      <div class="sidebar-note"><div class="sidebar-note-icon"><svg class="icon"><use href="#i-chart"/></svg><span>保持洞察，从容掌控</span></div><p>每一个指标，都在实时更新。<br>让服务器的运行一目了然。</p><span class="note-tag"><span class="dot"></span> LIVE MONITORING</span></div>
       <div class="sidebar-profile"><div class="avatar" data-user-avatar>K</div><div><strong id="profile-username">—</strong><span id="profile-role">—</span></div><button class="icon-button" id="logout-button" aria-label="退出登录" title="退出登录"><svg class="icon"><use href="#i-external"/></svg></button></div>
     </div>
   </aside>
@@ -72,15 +89,15 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="breadcrumb"><button class="icon-button mobile-menu" id="menu-button" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button><svg class="icon breadcrumb-home"><use href="#i-server"/></svg><span>工作空间</span><svg class="icon breadcrumb-chevron"><use href="#i-chevron"/></svg><strong id="breadcrumb-page">概览</strong></div>
-      <div class="topbar-actions"><span class="today" id="today"></span><span class="topbar-divider"></span><button class="icon-button" id="search-button" aria-label="搜索页面、容器与端口" title="搜索 · Ctrl K"><svg class="icon"><use href="#i-search"/></svg></button><div class="notification-wrap"><button class="icon-button notification-button" id="notification-button" aria-label="资源状态通知" aria-expanded="false"><svg class="icon"><use href="#i-bell"/></svg><span id="notification-dot" hidden></span></button><div class="notification-popover" id="notification-popover" hidden></div></div><a class="top-avatar" data-user-avatar href="#settings" aria-label="账户设置">K</a></div>
+      <div class="topbar-actions"><span class="today" id="today"></span><button class="icon-button" id="search-button" aria-label="搜索页面、容器与端口" title="搜索 · Ctrl K"><svg class="icon"><use href="#i-search"/></svg><span>搜索资源</span><kbd>Ctrl K</kbd></button><span class="ux u219"><button type="button" class="u219-tg" aria-label="切换至深色模式" aria-pressed="false"><svg class="u219-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg><svg class="u219-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.6 5.6 0 0 1 6.2 2.5a5.6 5.6 0 1 0 7.3 7.3z" fill="currentColor"/></svg></button></span><div class="notification-wrap"><button class="icon-button notification-button" id="notification-button" aria-label="资源状态通知" aria-expanded="false"><svg class="icon"><use href="#i-bell"/></svg><span id="notification-dot" hidden></span></button><div class="notification-popover" id="notification-popover" hidden></div></div><a class="top-avatar" data-user-avatar href="#settings" aria-label="账户设置">K</a></div>
     </header>
 
     <main id="main">
-      <div class="page-heading"><div><div class="eyebrow"><span class="dot"></span> YOUR SERVER, AT A GLANCE</div><h1 id="page-title">服务器概览<span class="heading-dot">.</span></h1><p id="page-description">一览运行状态，让每一份资源都心中有数。</p></div><div class="heading-actions"><span class="live-pill" id="connection-status"><span class="dot pulse"></span> 实时监控中</span><button class="button button-secondary" id="export-button"><svg class="icon"><use href="#i-download"/></svg>导出报告</button></div></div>
+      <div class="page-heading"><div><h1 id="page-title">服务器概览</h1><p id="page-description">系统资源、主机状态与容器运行情况</p></div><div class="heading-actions"><span class="live-pill" id="connection-status"><span class="dot pulse"></span> 实时监控中</span><button class="button button-secondary" id="export-button"><svg class="icon"><use href="#i-download"/></svg>导出报告</button></div></div>
       <div id="connection-error" class="connection-error" role="alert" hidden></div>
       <div id="loading" class="loading-state"><span class="loading-spinner"></span><strong>正在连接服务器</strong><p>读取真实的资源与容器数据…</p></div>
       <div id="page-content" hidden></div>
-      <footer class="page-footer"><span><a class="footer-brand" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）" title="GitHub 项目">MoniLite.</a> 小而轻，清晰可见。</span><span id="last-updated">等待首次采集</span></footer>
+      <footer class="page-footer"><span><a class="footer-brand" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）" title="GitHub 项目">MoniLite.</a> 服务器监控</span><span id="last-updated">等待首次采集</span></footer>
     </main>
   </div>
 

@@ -1,3 +1,5 @@
+/* Lucian UX/UI Prompt #047 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#047 */
+/* Lucian UX/UI Prompt #219 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#219 */
 'use strict';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -10,18 +12,59 @@ try { preferences = {...defaults, ...JSON.parse(localStorage.getItem('monilite.p
 preferences.interval = [2, 5, 10].includes(Number(preferences.interval)) ? Number(preferences.interval) : 2;
 for (const key of ['cpuThreshold', 'memoryThreshold', 'diskThreshold']) preferences[key] = Math.min(100, Math.max(1, Number(preferences[key]) || defaults[key]));
 const pages = {
-  overview: {title:'服务器概览', breadcrumb:'概览', description:'一览运行状态，让每一份资源都心中有数。', icon:'grid'},
-  resources: {title:'资源监控', breadcrumb:'资源监控', description:'从每个核心到每次读写，细看服务器的脉搏。', icon:'chart'},
-  docker: {title:'Docker 容器', breadcrumb:'Docker 容器', description:'容器运行状态与资源消耗，一处尽览。', icon:'box'},
-  ports: {title:'端口管理', breadcrumb:'端口管理', description:'看清监听端口与运行服务，让每一个入口都有迹可循。', icon:'network'},
+  overview: {title:'服务器概览', breadcrumb:'概览', description:'系统资源、主机状态与容器运行情况', icon:'grid'},
+  resources: {title:'资源监控', breadcrumb:'资源监控', description:'查看 CPU、内存、磁盘与网络的实时用量', icon:'chart'},
+  docker: {title:'Docker 容器', breadcrumb:'Docker 容器', description:'查看容器状态、资源用量与进程数', icon:'box'},
+  ports: {title:'端口管理', breadcrumb:'端口管理', description:'按协议、地址或服务查找监听端口', icon:'network'},
   alerts: {title:'告警通知', breadcrumb:'告警通知', description:'设定资源阈值，把服务器异常及时送到你的通知渠道。', icon:'bell', adminOnly:true},
-  settings: {title:'偏好设置', breadcrumb:'设置', description:'调整监控节奏，打造习惯的工作空间。', icon:'settings'},
+  settings: {title:'偏好设置', breadcrumb:'设置', description:'管理显示、刷新频率与账户安全', icon:'settings'},
 };
 const state = {page:'overview', data:null, seconds:300, dockerFilter:'all', dockerSearch:'', portSearch:'', portFilter:'all', portScope:'any', portDirection:1, timer:null, fetching:false, failed:false, user:null, csrf:null, authGeneration:0, settingsTab:'preferences', resourceTab:'cpu', storagePath:'/' };
 const metricsTimeout = 30000;
 state.metricsController = null;
 state.metricsStartedAt = 0;
-document.body.classList.toggle('dark', preferences.theme === 'dark');
+
+function syncTheme() {
+  const dark = preferences.theme === 'dark';
+  document.body.classList.toggle('dark', dark);
+  $$('.u219-tg').forEach(button => {
+    button.setAttribute('aria-pressed', String(dark));
+    button.setAttribute('aria-label', dark ? '切换至浅色模式' : '切换至深色模式');
+  });
+  $$('[data-theme]').forEach(button => {
+    const active = button.dataset.theme === preferences.theme;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+syncTheme();
+let themeTransition;
+$$('.u219-tg').forEach(button => {
+  button.onclick = () => {
+    if (themeTransition) return;
+    const apply = () => {
+      preferences.theme = preferences.theme === 'dark' ? 'light' : 'dark';
+      syncTheme();
+      savePreferences();
+    };
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply();
+      return;
+    }
+    const rect = button.getBoundingClientRect(), root = document.documentElement;
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty('--cx', `${x}px`);
+    root.style.setProperty('--cy', `${y}px`);
+    root.style.setProperty('--radius', `${radius}px`);
+    root.classList.add('u219-reveal');
+    themeTransition = document.startViewTransition(apply);
+    themeTransition.finished.finally(() => {
+      root.classList.remove('u219-reveal');
+      themeTransition = null;
+    });
+  };
+});
 
 function savePreferences() {
   try { localStorage.setItem('monilite.preferences', JSON.stringify(preferences)); } catch (_) { /* The monitor also works without storage. */ }
@@ -47,38 +90,139 @@ function toast(message) {
   const el = $('#toast'); el.textContent = message; el.hidden = false;
   clearTimeout(toast.timer); toast.timer = setTimeout(() => { el.hidden = true; }, 2800);
 }
-function sparkline(key, colorClass = '') {
+function sparkline(key) {
   const values = (state.data?.history || []).slice(-35).map(p => p[key] || 0);
   if (values.length < 2) return '<svg class="metric-spark" viewBox="0 0 90 36" aria-hidden="true"><path d="M0 27H90" opacity=".2"/></svg>';
   const max = Math.max(...values, key === 'rx' ? 1024 : 15), min = Math.max(0, Math.min(...values) - max * .15);
   const path = values.map((v, i) => `${i ? 'L' : 'M'}${(i / (values.length - 1) * 90).toFixed(1)} ${(31 - (v - min) / Math.max(max - min, 1) * 26).toFixed(1)}`).join(' ');
-  return `<svg class="metric-spark ${colorClass}" viewBox="0 0 90 36" aria-label="近期真实数据趋势"><path d="${path}"/></svg>`;
+  return `<svg class="metric-spark" viewBox="0 0 90 36" aria-label="近期真实数据趋势"><path class="spark-area" d="${path} L90 36 H0Z"/><path d="${path}"/></svg>`;
 }
 function metricCard({label, glyph, tag, value, color='', key, meta, percent, resource}) {
-  const element=resource?'a':'article';
-  const link=resource?` href="#resources/${resource}" data-resource="${resource}" aria-label="查看${label}详情"`:'';
-  return `<${element} class="metric-card ${color} ${resource?'metric-card-link':''}"${link}><div class="metric-top"><span class="metric-icon">${icon(glyph)}</span><span class="metric-label">${label}</span><span class="metric-tag">${tag}</span></div><div class="metric-value-row"><div class="metric-value">${value}</div>${sparkline(key)}</div><div class="metric-meta">${meta}</div>${percent != null ? `<div class="metric-meter"><span style="width:${Math.min(100,percent)}%"></span></div>` : '<div class="metric-meter"><span style="width:100%;opacity:.12"></span></div>'}${resource?`<span class="metric-open">查看详情 ${icon('arrow')}</span>`:''}</${element}>`;
+  const element = resource ? 'a' : 'article';
+  const link = resource ? ` href="#resources/${resource}" data-resource="${resource}"` : '';
+  return `<${element} class="metric-card ${color} ${resource?'metric-card-link':''}"${link}>
+    <div class="metric-top">
+      <span class="metric-icon">${icon(glyph)}</span><span class="metric-label">${label}</span>
+      ${resource?`<span class="metric-open" aria-hidden="true">${icon('arrow')}</span>`:`<span class="metric-tag">${tag}</span>`}
+    </div>
+    <div class="metric-value-row"><div class="metric-value">${value}</div>${resource?sparkline(key):''}</div>
+    <div class="metric-meta">${meta}</div>
+    ${percent != null ? `<div class="metric-meter"><span style="width:${Math.min(100,percent)}%"></span></div>` : ''}
+  </${element}>`;
 }
 function metrics() {
   const d = state.data, disk = d.disks[0];
-  return metricCard({resource:'cpu', label:'CPU 使用率', glyph:'cpu', tag:`${d.system.cpu_logical} 核心`, key:'cpu', value:`${number(d.cpu.percent)}<small>%</small>`, percent:d.cpu.percent, meta:`<span class="dot"></span><strong>${d.cpu.percent >= preferences.cpuThreshold ? '负载较高' : '运行平稳'}</strong><span>· 平均负载 ${number(d.cpu.load[0])}</span>`}) +
-    metricCard({resource:'memory', label:'内存使用', glyph:'memory', tag:bytes(d.memory.total,0), color:'purple', key:'memory', value:`${number(d.memory.percent)}<small>%</small>`, percent:d.memory.percent, meta:`<strong>${bytes(d.memory.used)}</strong><span>/ ${bytes(d.memory.total)} · 可用 ${bytes(d.memory.available)}</span>`}) +
-    metricCard({resource:'disk', label:'磁盘空间', glyph:'disk', tag:'根目录 /', color:'blue', key:'disk', value:`${number(disk?.percent)}<small>%</small>`, percent:disk?.percent || 0, meta:disk ? `<strong>${bytes(disk.used)}</strong><span>/ ${bytes(disk.total)} · 已使用</span>` : '暂无可用文件系统'}) +
-    metricCard({resource:'network', label:'网络流量', glyph:'network', tag:'实时速率', color:'orange', key:'rx', value:splitBytes(d.network.rx_rate), meta:`<span style="color:var(--green)">↓</span><strong>${bytes(d.network.rx_rate)}/s</strong><span style="margin-left:5px;color:var(--orange)">↑</span><strong>${bytes(d.network.tx_rate)}/s</strong>`});
+  const high = d.cpu.percent >= preferences.cpuThreshold;
+  return metricCard({
+    resource:'cpu', label:'CPU 使用率', glyph:'cpu', key:'cpu',
+    value:`${number(d.cpu.percent)}<small>%</small>`, percent:d.cpu.percent,
+    meta:`<span class="dot${high?' warning':''}"></span><strong>${high?'负载较高':'运行平稳'}</strong><span>· 平均负载 ${number(d.cpu.load[0])}</span>`
+  }) + metricCard({
+    resource:'memory', label:'内存使用', glyph:'memory', color:'purple', key:'memory',
+    value:`${number(d.memory.percent)}<small>%</small>`, percent:d.memory.percent,
+    meta:`<strong>${bytes(d.memory.used)}</strong><span>/ ${bytes(d.memory.total)}</span><span class="metric-extra">· 可用 ${bytes(d.memory.available)}</span>`
+  }) + metricCard({
+    resource:'disk', label:'磁盘空间', glyph:'disk', color:'teal', key:'disk',
+    value:disk?`${number(disk.percent)}<small>%</small>`:'—', percent:disk?.percent,
+    meta:disk ? `<strong>${bytes(disk.used)}</strong><span>/ ${bytes(disk.total)}</span><span class="metric-extra">· 已使用</span>` : '暂无可用文件系统'
+  }) + metricCard({
+    resource:'network', label:'网络接收', glyph:'network', color:'orange', key:'rx',
+    value:splitBytes(d.network.rx_rate), meta:`<span>发送</span><strong>${bytes(d.network.tx_rate)}/s</strong>`
+  });
 }
+
+const periods = [[300,'5 分钟'], [900,'15 分钟'], [3600,'1 小时']];
 function rangeButtons() {
-  return `<div class="range-buttons" aria-label="趋势时间范围">${[[300,'5 分钟'],[900,'15 分钟'],[3600,'1 小时']].map(([value,label])=>`<button data-range="${value}" class="${state.seconds===value?'active':''}" aria-pressed="${state.seconds===value}">${label}</button>`).join('')}</div>`;
+  return `<div class="ux u047-seg" role="radiogroup" aria-label="趋势时间范围">
+    <span class="u047-knob" aria-hidden="true"></span>
+    ${periods.map(([value,label]) => `<button type="button" role="radio" data-range="${value}" class="${state.seconds===value?'active':''}" aria-checked="${state.seconds===value}" tabindex="${state.seconds===value?0:-1}">${label}</button>`).join('')}
+  </div>`;
+}
+function placePeriod(direction=0) {
+  $$('.u047-seg').forEach(seg => {
+    const knob = $('.u047-knob', seg);
+    const opts = $$('[data-range]', seg);
+    const index = opts.findIndex(o => Number(o.dataset.range) === state.seconds);
+    opts.forEach((o,k) => {
+      o.setAttribute('aria-checked', String(k===index));
+      o.classList.toggle('active', k===index);
+      o.tabIndex = k===index ? 0 : -1;
+    });
+    seg.classList.toggle('go-r', direction>0);
+    seg.classList.toggle('go-l', direction<0);
+    // Percentages keep the indicator aligned when the panel resizes.
+    const inset = n => `calc(4px + (100% - 8px) * ${n} / ${opts.length})`;
+    knob.style.setProperty('--l', inset(index));
+    knob.style.setProperty('--r', inset(opts.length-index-1));
+  });
+}
+function selectPeriod(seconds) {
+  if (seconds === state.seconds) return;
+  const direction = seconds - state.seconds;
+  state.seconds = seconds;
+  placePeriod(direction);
+  // A slower request for a previous window must not overwrite this one.
+  cancelMetricsRequest();
+  fetchData();
+}
+function bindPeriods() {
+  placePeriod();
+  $$('.u047-seg').forEach(seg => {
+    const opts = $$('[data-range]', seg);
+    opts.forEach((button,index) => {
+      button.onclick = () => selectPeriod(Number(button.dataset.range));
+      button.onkeydown = event => {
+        const step = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = opts[(index + step + opts.length) % opts.length];
+        next.focus();
+        next.click();
+      };
+    });
+  });
 }
 function chartPanel(id, title, subtitle, series) {
-  return `<section class="panel chart-panel" data-chart="${id}"><div class="panel-heading"><div class="panel-header-copy"><div class="panel-title"><h2>${title}</h2></div><p class="panel-subtitle">${subtitle}</p></div>${rangeButtons()}</div><div class="chart-legend">${series.map(s=>`<span class="legend-item"><span class="dot" style="background:${s.color}"></span>${s.label}<strong data-legend="${s.key}">—</strong></span>`).join('')}</div><div class="chart-wrap"><div class="chart-y-labels"></div><svg class="chart-svg" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="${title}实时趋势图"></svg><div class="chart-x-labels"></div><div class="chart-tooltip" hidden></div></div><div class="chart-footer"><span>${icon('clock')}本机每 2 秒采集 · <span data-sample-count>等待采样</span></span><span><span class="dot"></span>真实数据</span></div></section>`;
+  return `<section class="panel chart-panel" data-chart="${id}"><div class="panel-heading"><div class="panel-header-copy"><div class="panel-title"><h2>${title}</h2></div><p class="panel-subtitle">${subtitle}</p></div>${rangeButtons()}</div><div class="chart-legend">${series.map(s=>`<span class="legend-item"><span class="dot" style="background:${s.color}"></span>${s.label}<strong data-legend="${s.key}">—</strong></span>`).join('')}</div><div class="chart-wrap"><div class="chart-y-labels"></div><svg class="chart-svg" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="${title}实时趋势图"></svg><div class="chart-x-labels"></div><div class="chart-tooltip" hidden></div></div><div class="chart-footer"><span>${icon('clock')}每 2 秒采集 · <span data-sample-count>等待采样</span></span><span data-chart-time></span></div></section>`;
 }
 const chartConfigs = {
-  performance: {series:[{key:'cpu',label:'CPU',color:'var(--green)'},{key:'memory',label:'内存',color:'var(--purple)'}], type:'percent'},
-  cpu: {series:[{key:'cpu',label:'CPU 使用率',color:'var(--green)'}], type:'percent'},
+  performance: {series:[{key:'cpu',label:'CPU',color:'var(--blue)'},{key:'memory',label:'内存',color:'var(--purple)'}], type:'percent'},
+  cpu: {series:[{key:'cpu',label:'CPU 使用率',color:'var(--blue)'}], type:'percent'},
   memory: {series:[{key:'memory',label:'内存使用率',color:'var(--purple)'}], type:'percent'},
   network: {series:[{key:'rx',label:'接收',color:'var(--green)'},{key:'tx',label:'发送',color:'var(--orange)'}], type:'bytes'},
   diskio: {series:[{key:'disk_read',label:'读取',color:'var(--blue)'},{key:'disk_write',label:'写入',color:'var(--purple)'}], type:'bytes'},
 };
+// Interpolate only when changing periods. Polling stays immediate and uses all samples.
+function transitionPeriod(panel, data) {
+  const previous = panel.chartSnapshot;
+  panel.chartSnapshot = data;
+  cancelAnimationFrame(panel.chartFrame);
+  if (!previous || previous.seconds === data.seconds || previous.count < 2 || data.count < 2 ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const count = $('[data-sample-count]', panel);
+  const tracks = $$('.chart-line', panel).map((line, index) => {
+    const area = line.previousElementSibling;
+    const points = data.series[index];
+    const old = previous.series[index];
+    const from = points.map((_,i) => old[Math.round(i * (old.length-1) / (points.length-1))]);
+    return {line, area, points, from, end:area.getAttribute('d').slice(line.getAttribute('d').length)};
+  });
+  let start;
+  function step(now) {
+    if (!panel.isConnected) return;
+    if (start === undefined) start = now;
+    const k = Math.min(1,(now-start)/750), ease = 1 - Math.pow(1-k,4);
+    count.textContent = `${Math.round(previous.count+(data.count-previous.count)*ease)} 个采样点`;
+    for (const {line, area, points, from, end} of tracks) {
+      const path = 'M' + points.map(([x,y], i) =>
+        `${x},${(from[i][1]+(y-from[i][1])*ease).toFixed(2)}`).join(' L');
+      line.setAttribute('d',path);
+      area.setAttribute('d',path+end);
+    }
+    if (k<1) panel.chartFrame = requestAnimationFrame(step);
+  }
+  panel.chartFrame = requestAnimationFrame(step);
+}
 function drawCharts() {
   $$('[data-chart]').forEach(panel => {
     const id = panel.dataset.chart, config = chartConfigs[id], history = state.data.history;
@@ -90,23 +234,27 @@ function drawCharts() {
     const x = timestamp => Math.max(0,Math.min(600,(timestamp-start)/(now-start)*600));
     const y = value => 156 - (value/max)*152;
     const grid = [0,.25,.5,.75,1].map(t=>`<line class="chart-grid" x1="0" x2="600" y1="${4+t*152}" y2="${4+t*152}"/>`).join('');
+    const snapshot = {seconds:state.seconds,count:history.length,series:[]};
     let paths = '';
     config.series.forEach((series,index)=>{
-      const points = history.map(p=>`${x(p.timestamp).toFixed(2)},${y(p[series.key] || 0).toFixed(2)}`);
+      const points = history.map(p=>[x(p.timestamp).toFixed(2), y(p[series.key] || 0)]);
+      snapshot.series.push(points);
       const last = history[history.length-1];
       if (points.length>1) {
         const path = `M${points.join(' L')}`;
-        if (!index) paths += `<defs><linearGradient id="fill-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${series.color}" stop-opacity=".1"/><stop offset="100%" stop-color="${series.color}" stop-opacity=".005"/></linearGradient></defs><path d="${path} L${x(last.timestamp)},156 L${x(history[0].timestamp)},156 Z" fill="url(#fill-${id})"/>`;
+        paths += `<defs><linearGradient id="fill-${id}-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${series.color}" stop-opacity=".16"/><stop offset="100%" stop-color="${series.color}" stop-opacity=".005"/></linearGradient></defs><path d="${path} L${x(last.timestamp)},156 L${x(history[0].timestamp)},156 Z" fill="url(#fill-${id}-${index})"/>`;
         paths += `<path class="chart-line" d="${path}" stroke="${series.color}"/>`;
       }
-      if(last) paths += `<circle cx="${x(last.timestamp)}" cy="${y(last[series.key] || 0)}" r="2.4" fill="${series.color}"/>`;
+      if(last) paths += `<circle class="u047-halo" style="fill:${series.color}" cx="${x(last.timestamp)}" cy="${y(last[series.key] || 0)}" r="4"/><circle cx="${x(last.timestamp)}" cy="${y(last[series.key] || 0)}" r="2.4" fill="${series.color}"/>`;
       const legend = $(`[data-legend="${series.key}"]`,panel);
       if(legend) legend.textContent = config.type==='percent' ? `${number(last?.[series.key])}%` : `${bytes(last?.[series.key])}/s`;
     });
     svg.innerHTML = grid+paths+'<line class="chart-cursor" x1="0" x2="0" y1="0" y2="160" visibility="hidden"/>';
     $('.chart-y-labels',panel).innerHTML = [1,.75,.5,.25,0].map(t=>`<span>${config.type==='percent' ? `${Math.round(max*t)}%` : bytes(max*t,0)}</span>`).join('');
     $('.chart-x-labels',panel).innerHTML = [0,.25,.5,.75,1].map(t=>`<span>${clock(start+(now-start)*t)}</span>`).join('');
-    $('[data-sample-count]',panel).textContent = `已记录 ${history.length} 个采样点`;
+    $('[data-sample-count]',panel).textContent = `${history.length} 个采样点`;
+    $('[data-chart-time]',panel).textContent = `更新于 ${clock(now)}`;
+    transitionPeriod(panel, snapshot);
     svg.onpointermove = event => {
       if(!history.length) return;
       const rect = svg.getBoundingClientRect(), ratio = Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width));
@@ -136,7 +284,7 @@ function alerts() {
 }
 function serverInfo() {
   const d = state.data, list = alerts();
-  return `<div class="panel-heading"><div class="panel-title"><h2>服务器信息</h2></div><span class="health-tag ${list.length?'warning':''}"><span class="dot"></span>${list.length?'需要关注':'运行正常'}</span></div><div class="host-card"><span class="host-icon">${icon('server')}</span><div><strong title="${esc(d.system.hostname)}">${esc(d.system.hostname)}</strong><p>LOCAL SERVER / ${esc(d.system.architecture)}</p></div><span class="dot"></span></div><dl class="server-info"><div><dt>操作系统</dt><dd title="${esc(d.system.os)}">${esc(d.system.os)}</dd></div><div><dt>内核版本</dt><dd title="${esc(d.system.kernel)}">${esc(d.system.kernel)}</dd></div><div><dt>处理器</dt><dd>${d.system.cpu_physical} 物理核 / ${d.system.cpu_logical} 逻辑核</dd></div><div><dt>运行时间</dt><dd>${uptime(d.system.uptime)}</dd></div><div><dt>活跃进程</dt><dd>${d.process_count} 个进程</dd></div></dl><div class="server-footer">${icon(list.length?'info':'check')}${list.length?`${list.length} 项指标需要关注`:'所有核心指标正常'}<time>${clock(d.timestamp)}</time></div>`;
+  return `<div class="panel-heading"><div class="panel-title"><h2>服务器信息</h2></div><span class="health-tag ${list.length?'warning':''}"><span class="dot"></span>${list.length?'需要关注':'运行正常'}</span></div><div class="host-card"><span class="host-icon">${icon('server')}</span><div><strong title="${esc(d.system.hostname)}">${esc(d.system.hostname)}</strong><p>LOCAL SERVER / ${esc(d.system.architecture)}</p></div><span class="dot"></span></div><dl class="server-info"><div><dt>操作系统</dt><dd title="${esc(d.system.os)}">${esc(d.system.os)}</dd></div><div><dt>内核版本</dt><dd title="${esc(d.system.kernel)}">${esc(d.system.kernel)}</dd></div><div><dt>处理器</dt><dd>${d.system.cpu_physical} 物理核 / ${d.system.cpu_logical} 逻辑核</dd></div><div><dt>运行时间</dt><dd>${uptime(d.system.uptime)}</dd></div><div><dt>活跃进程</dt><dd>${d.process_count} 个进程</dd></div></dl><div class="server-footer ${list.length?'warning':''}">${icon(list.length?'info':'check')}${list.length?`${list.length} 项指标需要关注`:'所有核心指标正常'}<time>${clock(d.timestamp)}</time></div>`;
 }
 function diskWidget(disk) {
   if(!disk) return '<div class="empty-state">暂无文件系统数据</div>';
@@ -161,7 +309,7 @@ function dockerSummary() {
   return `<span><strong>${docker.containers.length}</strong> 个容器</span><span><span class="dot"></span><strong>${docker.running || 0}</strong> 运行中</span><span><span class="dot" style="background:#b0bac3"></span><strong>${docker.stopped || 0}</strong> 已停止</span>`;
 }
 function overviewPage() {
-  return `<div class="metrics-grid" id="metrics-grid"></div><div class="dashboard-top">${chartPanel('performance','资源使用趋势','细微变化，即刻掌握',chartConfigs.performance.series)}<section class="panel server-panel" id="server-info"></section></div><div class="dashboard-bottom"><section class="panel"><div class="panel-heading"><div class="panel-title">${icon('box')}<h2>Docker 容器</h2><span class="tag" id="docker-total-tag">0</span></div><a class="button button-text" href="#docker">查看全部 ${icon('arrow')}</a></div><div class="docker-summary" id="docker-summary"></div><div class="table-scroll"><table><thead><tr><th>容器名称</th><th>状态</th><th>CPU</th><th>内存</th><th></th></tr></thead><tbody id="overview-containers"></tbody></table></div><div class="table-footer"><span>${icon('refresh')}容器统计每 10 秒更新</span><a href="#docker">进入容器工作空间 →</a></div></section><section class="panel operations-panel"><div class="panel-heading"><div class="panel-header-copy"><div class="panel-title"><h2>运维快捷入口</h2></div><p class="panel-subtitle">从指标出发，找到具体原因。</p></div></div><div class="operations-links"><a href="#resources/disk">${icon('disk')}<div><strong>磁盘占用分析</strong><span>目录排行 · 大文件定位</span></div>${icon('chevron')}</a><a href="#resources/cpu">${icon('cpu')}<div><strong>查找高负载进程</strong><span>核心用量 · CPU 进程排行</span></div>${icon('chevron')}</a><a href="#resources/memory">${icon('memory')}<div><strong>排查内存占用</strong><span>内存分布 · 进程占用</span></div>${icon('chevron')}</a></div></section></div>`;
+  return `<div class="metrics-grid" id="metrics-grid"></div><div class="dashboard-top">${chartPanel('performance','资源使用趋势','CPU 与内存使用率',chartConfigs.performance.series)}<section class="panel server-panel" id="server-info"></section></div><div class="dashboard-bottom"><section class="panel"><div class="panel-heading"><div class="panel-title">${icon('box')}<h2>Docker 容器</h2><span class="tag" id="docker-total-tag">0</span></div><a class="button button-text" href="#docker">查看全部 ${icon('arrow')}</a></div><div class="docker-summary" id="docker-summary"></div><div class="table-scroll"><table><thead><tr><th>容器名称</th><th>状态</th><th>CPU</th><th>内存</th><th></th></tr></thead><tbody id="overview-containers"></tbody></table></div><div class="table-footer"><span>${icon('refresh')}容器统计每 10 秒更新</span><a href="#docker">进入容器工作空间 →</a></div></section><section class="panel operations-panel"><div class="panel-heading"><div class="panel-header-copy"><div class="panel-title"><h2>运维快捷入口</h2></div><p class="panel-subtitle">查看磁盘分布和进程排行</p></div></div><div class="operations-links"><a href="#resources/disk">${icon('disk')}<div><strong>磁盘占用分析</strong><span>目录排行 · 大文件定位</span></div>${icon('chevron')}</a><a href="#resources/cpu">${icon('cpu')}<div><strong>查找高负载进程</strong><span>核心用量 · CPU 进程排行</span></div>${icon('chevron')}</a><a href="#resources/memory">${icon('memory')}<div><strong>排查内存占用</strong><span>内存分布 · 进程占用</span></div>${icon('chevron')}</a></div></section></div>`;
 }
 function resourcesPage() {
   return resourceDetailsPage();
@@ -170,7 +318,7 @@ function dockerPage() {
   return `<div class="metrics-grid" id="docker-metrics"></div><section class="panel"><div class="panel-heading"><div class="panel-title">${icon('box')}<h2>容器列表</h2></div><button class="button button-text" data-refresh>${icon('refresh')}刷新数据</button></div><div class="filter-tabs" aria-label="容器状态筛选">${[['all','全部'],['running','运行中'],['stopped','已停止']].map(([key,label])=>`<button data-filter="${key}" class="${state.dockerFilter===key?'active':''}">${label}<small data-count="${key}">0</small></button>`).join('')}</div><div class="toolbar"><label class="filter-search">${icon('search')}<input id="docker-search" placeholder="搜索容器名称、ID 或镜像" value="${esc(state.dockerSearch)}" aria-label="搜索容器"></label><span class="toolbar-note" id="docker-updated"></span></div><div class="table-scroll"><table><thead><tr><th>容器名称 / 镜像</th><th>状态</th><th>CPU</th><th>内存使用</th><th>网络 I/O</th><th>进程数</th><th></th></tr></thead><tbody id="docker-table-body"></tbody></table></div><div class="table-footer"><span id="docker-results-count"></span><span>点击容器查看详情</span></div></section>`;
 }
 function settingsPage() {
-  const preferencesPanel = `<section class="panel settings-panel"><div class="settings-section"><h3>显示偏好</h3><p>偏好设置保存在当前浏览器，下次访问自动恢复。</p><div class="setting-row"><div class="setting-label"><strong>界面主题</strong><span>选择适合工作环境的明暗风格</span></div><div class="theme-options"><button data-theme="light" class="${preferences.theme==='light'?'active':''}">${icon('sun')}浅色</button><button data-theme="dark" class="${preferences.theme==='dark'?'active':''}">${icon('moon')}深色</button></div></div></div><div class="settings-section"><h3>实时监控</h3><p>后台每 2 秒持续采集，趋势数据保留最近 1 小时；Docker 每 10 秒、端口每 5 秒独立采集。</p><div class="setting-row"><div class="setting-label"><strong>自动刷新</strong><span>自动获取最新指标，关闭后可手动刷新</span></div><button class="toggle" id="auto-refresh-toggle" role="switch" aria-label="自动刷新" aria-checked="${preferences.autoRefresh}"></button></div><div class="setting-row"><div class="setting-label"><strong>界面刷新频率</strong><span>调整浏览器获取数据的间隔</span></div><select class="setting-select" id="refresh-interval" aria-label="刷新频率">${[2,5,10].map(v=>`<option value="${v}" ${preferences.interval===v?'selected':''}>每 ${v} 秒</option>`).join('')}</select></div><div class="setting-row"><div class="setting-label"><strong>立即刷新</strong><span>获取一份当前资源快照</span></div><button class="button" data-refresh>${icon('refresh')}刷新数据</button></div></div><div class="settings-section"><h3>资源提醒</h3><p>指标达到阈值后，顶部通知和服务器状态将自动提示。此处仅控制当前网页提示；第三方推送请在「告警通知」中配置。</p>${[['cpuThreshold','CPU 使用率'],['memoryThreshold','内存使用率'],['diskThreshold','磁盘使用率']].map(([key,label])=>`<div class="setting-row"><div class="setting-label"><strong>${label}</strong><span>达到此百分比时提示资源负载较高</span></div><label><input class="threshold-input" type="number" min="1" max="100" step="1" value="${preferences[key]}" data-threshold="${key}" aria-label="${label}提醒阈值"> <span style="color:var(--muted);font-size:11px">%</span></label></div>`).join('')}</div><div class="settings-section"><div class="about-monilite"><span class="brand-mark">M</span><div><h3>MoniLite.</h3><p>轻量的本机资源监控 · 全部数据来自真实采集<br>Python + psutil · 原生 Web 界面<br><a class="button button-text" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）">GitHub 项目 ${icon('external')}</a></p></div><span class="about-version">v1.4.0</span></div></div></section>`;
+  const preferencesPanel = `<section class="panel settings-panel"><div class="settings-section"><h3>显示偏好</h3><p>偏好设置保存在当前浏览器，下次访问自动恢复。</p><div class="setting-row"><div class="setting-label"><strong>界面主题</strong><span>选择适合工作环境的明暗风格</span></div><div class="theme-options"><button data-theme="light" class="${preferences.theme==='light'?'active':''}">${icon('sun')}浅色</button><button data-theme="dark" class="${preferences.theme==='dark'?'active':''}">${icon('moon')}深色</button></div></div></div><div class="settings-section"><h3>实时监控</h3><p>后台每 2 秒持续采集，趋势数据保留最近 1 小时；Docker 每 10 秒、端口每 5 秒独立采集。</p><div class="setting-row"><div class="setting-label"><strong>自动刷新</strong><span>自动获取最新指标，关闭后可手动刷新</span></div><button class="toggle" id="auto-refresh-toggle" role="switch" aria-label="自动刷新" aria-checked="${preferences.autoRefresh}"></button></div><div class="setting-row"><div class="setting-label"><strong>界面刷新频率</strong><span>调整浏览器获取数据的间隔</span></div><select class="setting-select" id="refresh-interval" aria-label="刷新频率">${[2,5,10].map(v=>`<option value="${v}" ${preferences.interval===v?'selected':''}>每 ${v} 秒</option>`).join('')}</select></div><div class="setting-row"><div class="setting-label"><strong>立即刷新</strong><span>获取一份当前资源快照</span></div><button class="button" data-refresh>${icon('refresh')}刷新数据</button></div></div><div class="settings-section"><h3>资源提醒</h3><p>指标达到阈值后，顶部通知和服务器状态将自动提示。此处仅控制当前网页提示；第三方推送请在「告警通知」中配置。</p>${[['cpuThreshold','CPU 使用率'],['memoryThreshold','内存使用率'],['diskThreshold','磁盘使用率']].map(([key,label])=>`<div class="setting-row"><div class="setting-label"><strong>${label}</strong><span>达到此百分比时提示资源负载较高</span></div><label><input class="threshold-input" type="number" min="1" max="100" step="1" value="${preferences[key]}" data-threshold="${key}" aria-label="${label}提醒阈值"> <span style="color:var(--muted);font-size:11px">%</span></label></div>`).join('')}</div><div class="settings-section"><div class="about-monilite"><img src="/favicon.svg?v=1.5.2" width="36" height="36" alt=""><div><h3>MoniLite.</h3><p>轻量的本机资源监控 · 全部数据来自真实采集<br>Python + psutil · 原生 Web 界面<br><a class="button button-text" href="https://github.com/luxunhe-wq/MoniLite" target="_blank" rel="noopener noreferrer" aria-label="查看 MoniLite GitHub 项目（新标签页）">GitHub 项目 ${icon('external')}</a></p></div><span class="about-version">v1.4.0</span></div></div></section>`;
   return accountSettingsLayout(preferencesPanel);
 }
 function renderPage() {
@@ -179,11 +327,16 @@ function renderPage() {
     history.replaceState(null,'',`${location.pathname}${location.search}#overview`);
   }
   const metadata = pages[state.page];
-  $('#page-title').innerHTML = `${metadata.title}<span class="heading-dot">.</span>`;
+  $('#page-title').textContent = metadata.title;
   $('#page-description').textContent = metadata.description;
   $('#breadcrumb-page').textContent = metadata.breadcrumb;
   document.title = `${metadata.breadcrumb} · MoniLite`;
-  $$('[data-page]').forEach(a=>a.classList.toggle('active',a.dataset.page===state.page));
+  $$('[data-page]').forEach(a=>{
+    const active = a.dataset.page === state.page;
+    a.classList.toggle('active', active);
+    if (active) a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  });
   if(!state.data && !(state.page==='alerts' && state.user?.role==='admin')) {
     $('#page-content').hidden=true;$('#loading').hidden=false;
     return;
@@ -195,6 +348,7 @@ function renderPage() {
 function updatePage() {
   if(!state.data) return;
   const d=state.data, docker=d.docker;
+  $('#workspace-host').textContent = d.system.hostname;
   $('#nav-docker-count').textContent=docker.loading?'…':docker.containers.length;
   if($('#metrics-grid')) {
     const focused=document.activeElement?.closest('[data-resource]')?.dataset.resource;
@@ -214,7 +368,7 @@ function updatePage() {
       {label:'运行中',glyph:'check',tag:'RUNNING',value:String(docker.running||0),key:'cpu',meta:`<span class="dot"></span><span>${docker.available?'Docker 已连接':docker.loading?'正在连接 Docker':'Docker 不可用'}</span>`},
       {label:'容器 CPU',glyph:'cpu',tag:'累计使用率',value:`${number(docker.containers.reduce((sum,c)=>sum+c.cpu,0))}<small>%</small>`,color:'purple',key:'cpu',meta:'按单核统计，多核使用可超过 100%'},
       {label:'容器进程',glyph:'process',tag:'PIDS',value:String(docker.containers.reduce((sum,c)=>sum+(parseInt(c.pids)||0),0)),color:'blue',key:'memory',meta:'所有容器中运行的进程总数'},
-    ].map(card=>metricCard(card).replace(/<svg class="metric-spark[\s\S]*?<\/svg>/,'')).join('');
+    ].map(metricCard).join('');
     $$('[data-count]').forEach(el=>el.textContent=el.dataset.count==='all'?docker.containers.length:el.dataset.count==='running'?docker.running||0:docker.stopped||0);
     $('#docker-updated').textContent=docker.loading?'正在采集容器统计…':`上次采集 ${clock(docker.updated_at)}`;
     updateDockerTable();
@@ -245,11 +399,10 @@ function renderNotifications() {
   $('#notification-popover').innerHTML=`<h3>资源状态 <span class="tag">${list.length} 条提醒</span></h3>${list.length?list.map(item=>`<div class="notification-item"><span class="dot" style="background:var(--orange)"></span><div>${esc(item.title)}<small>${esc(item.detail)}</small></div></div>`).join(''):`<div class="notification-item"><span class="dot"></span><div>服务器运行平稳<small>CPU、内存、磁盘与 Docker 均无异常提醒。</small></div></div>`}<a class="button button-text" href="#settings" id="notification-settings">调整提醒阈值 ${icon('arrow')}</a>`;
 }
 function bindPage() {
+  bindPeriods();
   const container=$('#page-content');
   container.onclick=async event=>{
     if(handleResourceClick(event) || handleAccountClick(event) || handlePortClick(event)) return;
-    const range=event.target.closest('[data-range]');
-    if(range) { state.seconds=Number(range.dataset.range); $$('[data-range]').forEach(button=>{button.classList.toggle('active',Number(button.dataset.range)===state.seconds);button.setAttribute('aria-pressed',Number(button.dataset.range)===state.seconds);}); await fetchData(); return; }
     const filter=event.target.closest('[data-filter]');
     if(filter) {state.dockerFilter=filter.dataset.filter; $$('[data-filter]').forEach(button=>button.classList.toggle('active',button.dataset.filter===state.dockerFilter)); updateDockerTable();return;}
     const row=event.target.closest('[data-container]');
@@ -257,7 +410,7 @@ function bindPage() {
     const refresh=event.target.closest('[data-refresh]');
     if(refresh) {refresh.disabled=true;const success=await fetchData();refresh.disabled=false;toast(success?'资源数据已刷新':'刷新失败，请检查连接');return;}
     const theme=event.target.closest('[data-theme]');
-    if(theme) {preferences.theme=theme.dataset.theme;document.body.classList.toggle('dark',preferences.theme==='dark');$$('[data-theme]').forEach(button=>button.classList.toggle('active',button.dataset.theme===preferences.theme));savePreferences();return;}
+    if(theme) {preferences.theme=theme.dataset.theme;syncTheme();savePreferences();return;}
     if(event.target.closest('#auto-refresh-toggle')) {preferences.autoRefresh=!preferences.autoRefresh;$('#auto-refresh-toggle').setAttribute('aria-checked',preferences.autoRefresh);savePreferences();scheduleRefresh();updateStatus();if(preferences.autoRefresh)fetchData();}
   };
   container.onkeydown=event=>{const row=event.target.closest('[data-container]');if(row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openContainer(row.dataset.container);}};
@@ -265,7 +418,7 @@ function bindPage() {
   if(state.page==='ports') bindPorts();
   if($('#refresh-interval')) $('#refresh-interval').onchange=event=>{preferences.interval=Number(event.target.value);savePreferences();scheduleRefresh();updateStatus();toast('刷新频率已更新');};
   $$('[data-threshold]').forEach(input=>input.onchange=()=>{const value=Math.min(100,Math.max(1,Math.round(Number(input.value)||defaults[input.dataset.threshold])));input.value=value;preferences[input.dataset.threshold]=value;savePreferences();updateStatus();toast('提醒阈值已保存');});
-  if(state.page==='settings') bindAccountSettings();
+  if(state.page==='settings') {syncTheme(); bindAccountSettings();}
   if(state.page==='alerts') bindAlertSettings();
   if(state.page==='resources') bindResourceDetails();
 }
@@ -350,7 +503,16 @@ function navigate() {
   $('#notification-popover').hidden=true;$('#notification-button').setAttribute('aria-expanded','false');
   window.scrollTo({top:savedScroll,behavior:'instant'});
 }
-function closeSidebar() {document.body.classList.remove('sidebar-open');$('#sidebar').classList.remove('open');$('#sidebar-overlay').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');}
+function closeSidebar() {
+  const sidebar = $('#sidebar');
+  if (sidebar.classList.contains('open') && sidebar.contains(document.activeElement)) {
+    $('#menu-button').focus({preventScroll:true});
+  }
+  document.body.classList.remove('sidebar-open');
+  sidebar.classList.remove('open');
+  $('#sidebar-overlay').classList.remove('open');
+  $('#menu-button').setAttribute('aria-expanded','false');
+}
 
 function searchResults() {
   const query=$('#global-search').value.trim().toLowerCase(), results=[];
@@ -375,7 +537,7 @@ $('#search-results').onclick=event=>{
 $('#global-search').onkeydown=event=>{if(event.key==='Enter')$('.search-result')?.click();if(event.key==='ArrowDown'){event.preventDefault();$('.search-result')?.focus();}};
 $('#search-results').onkeydown=event=>{const results=$$('.search-result'),index=results.indexOf(document.activeElement);if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();results[(index+(event.key==='ArrowDown'?1:-1)+results.length)%results.length]?.focus();}};
 document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key==='k'){event.preventDefault();if(!$('#search-dialog').open)openSearch();}if(event.key==='Escape'){closeSidebar();$('#notification-popover').hidden=true;$('#notification-button').setAttribute('aria-expanded','false');}});
-$('#menu-button').onclick=()=>{const open=$('#sidebar').classList.toggle('open');document.body.classList.toggle('sidebar-open',open);$('#sidebar-overlay').classList.toggle('open',open);$('#menu-button').setAttribute('aria-expanded',open);};
+$('#menu-button').onclick=()=>{const open=$('#sidebar').classList.toggle('open');document.body.classList.toggle('sidebar-open',open);$('#sidebar-overlay').classList.toggle('open',open);$('#menu-button').setAttribute('aria-expanded',open);if(open) $('.sidebar .nav-item.active')?.focus();};
 $('#sidebar-overlay').onclick=closeSidebar;
 function syncSidebarViewport() {
   $('#sidebar').style.setProperty('--sidebar-height',`${window.visualViewport?.height || window.innerHeight}px`);

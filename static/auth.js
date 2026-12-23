@@ -1,3 +1,4 @@
+/* Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 */
 'use strict';
 
 let authStatus = {initialized:false, registration_enabled:true};
@@ -60,36 +61,131 @@ function activateSession(result) {
   $$('[data-admin-nav]').forEach(element=>element.hidden=state.user.role!=='admin');
   $('#auth-panel').innerHTML='';
   $('#profile-username').textContent=state.user.username;
-  $('#profile-role').textContent=state.user.role==='admin'?'Administrator':'Read-only member';
+  $('#profile-role').textContent=state.user.role==='admin'?'管理员':'只读成员';
   $$('[data-user-avatar]').forEach(el=>el.textContent=state.user.username[0].toUpperCase());
   $('#auth-screen').setAttribute('aria-hidden','true');
   renderPage();scheduleRefresh();fetchData();
 }
+
 function authFields(mode) {
-  return `<label class="form-label" for="auth-username">账号</label><input class="form-input" id="auth-username" name="username" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="例如 monilite_admin"><label class="form-label" for="auth-password">${mode==='login'?'密码':'设置密码'}</label><div class="password-field"><input class="form-input" id="auth-password" name="password" type="password" required ${mode==='login'?'':'minlength="10"'} maxlength="128" autocomplete="${mode==='login'?'current-password':'new-password'}" placeholder="${mode==='login'?'输入你的密码':'至少 10 个字符'}"><button class="password-visibility" type="button" aria-label="显示密码">显示</button></div>${mode==='login'?'':`<label class="form-label" for="auth-confirm">确认密码</label><input class="form-input" id="auth-confirm" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="再次输入密码">`}`;
+  const login = mode === 'login';
+  return `<div class="u403-f">
+      <input class="u403-in" id="auth-username" name="username" type="text" required minlength="3" maxlength="32"
+        pattern="[A-Za-z0-9_][A-Za-z0-9_.\\-]{2,31}" title="3 至 32 位字母、数字、下划线、点或连字符，首位不能为点或连字符"
+        autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="auth-username">账号</label>
+    </div>
+    <div class="u403-f u403-pw">
+      <input class="u403-in" id="auth-password" name="password" type="password" required ${login?'':'minlength="10"'}
+        maxlength="128" autocomplete="${login?'current-password':'new-password'}">
+      <label for="auth-password">${login?'密码':'设置密码（至少 10 位）'}</label>
+      <button type="button" class="u403-eye" aria-label="显示密码" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg></button>
+    </div>
+    ${login?'':`<div class="u403-f"><input class="u403-in" id="auth-confirm" type="password" required minlength="10" maxlength="128" autocomplete="new-password"><label for="auth-confirm">确认密码</label></div>`}`;
 }
+
 function renderAuth(mode='login', notice='') {
   $('#auth-screen').removeAttribute('aria-hidden');
-  const copy={setup:{eyebrow:'WELCOME TO MONILITE',title:'从这里开始',description:'第一次见面。创建你的管理员账号，开启服务器监控。',button:'创建管理员并进入',note:'此账号拥有用户管理权限，初始化完成后入口将自动关闭。'},login:{eyebrow:'WELCOME BACK',title:'欢迎回来',description:'登录你的工作空间，看看服务器今天的状态。',button:'登录工作空间',note:'登录状态有效期为 12 小时。'},register:{eyebrow:'JOIN THE WORKSPACE',title:'加入工作空间',description:'创建账号，管理员审核通过后即可查看服务器监控。',button:'提交注册申请',note:'注册账号默认拥有监控查看权限，需要管理员审核。'}}[mode];
-  $('#auth-panel').innerHTML=`<div class="auth-form-eyebrow">${copy.eyebrow}</div><h2>${copy.title}<span>.</span></h2><p class="auth-description">${copy.description}</p>${notice?`<div class="form-message info">${esc(notice)}</div>`:''}<form id="auth-form" data-mode="${mode}">${authFields(mode)}<div class="form-message error" id="auth-error" role="alert" hidden></div><button class="button button-primary auth-submit" type="submit">${copy.button}${icon('arrow')}</button></form><p class="auth-form-note">${copy.note}</p>${mode==='setup'?'':`<div class="auth-switch">${mode==='register'?'已有账号？':authStatus.registration_enabled?'还没有账号？':'注册已由管理员关闭'}${mode==='register'?'<button type="button" data-auth-mode="login">返回登录</button>':authStatus.registration_enabled?'<button type="button" data-auth-mode="register">申请加入</button>':''}</div>`}`;
-  $('#auth-form').onsubmit=async event=>{
-    event.preventDefault();const form=event.currentTarget;
-    const password=$('#auth-password').value, confirm=$('#auth-confirm');
-    $('#auth-error').hidden=true;
-    if(confirm && confirm.value!==password){$('#auth-error').textContent='两次输入的密码不一致';$('#auth-error').hidden=false;confirm.focus();return;}
-    const button=$('button[type="submit"]',form);button.disabled=true;
-    try {
-      const result=await apiRequest(`/api/auth/${mode}`,{method:'POST',body:{username:$('#auth-username').value.trim(),password}});
-      if(mode==='register')renderAuth('login',result.message);
-      else activateSession(result);
-    } catch(error) {
-      if($('#auth-error')){$('#auth-error').textContent=error.message;$('#auth-error').hidden=false;}
-      button.disabled=false;
-      if(mode==='setup' && error.message.includes('已初始化'))checkSession();
+  const copy = {
+    setup:{title:'创建管理员账号',description:'首次使用 MoniLite，请先设置管理员账号。',button:'创建并进入',note:'初始化完成后，此入口将自动关闭。'},
+    login:{title:'欢迎回来',description:'登录 MoniLite，查看服务器运行状态',button:'登录',note:'登录状态保留 12 小时'},
+    register:{title:'申请加入',description:'管理员审核通过后，即可查看监控数据。',button:'提交注册申请',note:'新成员默认拥有只读权限'}
+  }[mode];
+  document.title = `${mode==='login'?'登录':copy.title} · MoniLite`;
+  $('#auth-panel').innerHTML = `
+    <div class="auth-copy"><h2>${copy.title}</h2><p class="auth-description">${copy.description}</p>
+      ${notice?`<div class="form-message info">${esc(notice)}</div>`:''}
+    </div>
+    <div class="ux u403">
+      <form id="auth-form" class="u403-form" data-mode="${mode}">
+        ${authFields(mode)}
+        <p class="u403-msg" id="auth-error" aria-live="polite"></p>
+        <button type="submit" class="u403-go"><span>${copy.button}</span><i aria-hidden="true"></i><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button>
+      </form>
+      <p class="u403-live" role="status"></p>
+    </div>
+    ${mode==='setup'?'':`<div class="auth-switch">${mode==='register'?'已有账号？':authStatus.registration_enabled?'还没有账号？':'注册已由管理员关闭'}${mode==='register'?'<button type="button" data-auth-mode="login">返回登录</button>':authStatus.registration_enabled?'<button type="button" data-auth-mode="register">申请加入</button>':''}</div>`}
+    <p class="auth-form-note">${icon('lock')}${copy.note}</p>`;
+
+  const form = $('#auth-form'), message = $('#auth-error'), live = $('.u403-live');
+  const password = $('#auth-password'), confirm = $('#auth-confirm'), eye = $('.u403-eye');
+  const submit = $('.u403-go'), changeMode = $('[data-auth-mode]');
+  const inputs = $$('.u403-in', form);
+  function clearError() {
+    message.textContent = '';
+    message.classList.remove('is-on');
+    inputs.forEach(input => {
+      input.parentElement.classList.remove('is-err', 'is-shake');
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    });
+  }
+  function showError(text, input) {
+    message.textContent = text;
+    message.classList.add('is-on');
+    if (!input) return;
+    const field = input.parentElement;
+    field.classList.remove('is-shake');
+    void field.offsetWidth;
+    field.classList.add('is-err', 'is-shake');
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', message.id);
+    input.focus({preventScroll:true});
+  }
+  inputs.forEach(input => {
+    const field = input.parentElement;
+    function sync() {
+      const focused = document.activeElement === input;
+      field.classList.toggle('is-f', focused);
+      field.classList.toggle('is-up', focused || Boolean(input.value));
     }
+    input.onfocus = input.onblur = input.onchange = sync;
+    input.oninput = () => { clearError(); sync(); };
+    sync();
+  });
+  eye.onclick = () => {
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', String(show));
+    eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
   };
-  $$('[data-auth-mode]').forEach(button=>button.onclick=()=>renderAuth(button.dataset.authMode));
-  $('.password-visibility').onclick=event=>{const input=$('#auth-password');const visible=input.type==='password';input.type=visible?'text':'password';event.currentTarget.textContent=visible?'隐藏':'显示';event.currentTarget.setAttribute('aria-label',visible?'隐藏密码':'显示密码');};
+  if (changeMode) changeMode.onclick = () => renderAuth(changeMode.dataset.authMode);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    clearError();
+    if (confirm && confirm.value !== password.value) {
+      showError('两次输入的密码不一致', confirm);
+      return;
+    }
+    submit.disabled = true;
+    if (changeMode) changeMode.disabled = true;
+    submit.classList.add('is-busy');
+    submit.setAttribute('aria-busy', 'true');
+    live.textContent = '正在提交';
+    let result;
+    try {
+      result = await apiRequest(`/api/auth/${mode}`, {method:'POST', body:{username:$('#auth-username').value.trim(),password:password.value}});
+    } catch(error) {
+      submit.disabled = false;
+      if (changeMode) changeMode.disabled = false;
+      live.textContent = '';
+      showError(error.message, error.status===401 ? password : error.status===409 ? $('#auth-username') : null);
+      if (mode==='setup' && error.message.includes('已初始化')) checkSession();
+      return;
+    } finally {
+      submit.classList.remove('is-busy');
+      submit.removeAttribute('aria-busy');
+    }
+    submit.classList.add('is-ok');
+    live.textContent = mode==='register' ? '已提交' : '登录成功';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      await new Promise(resolve => setTimeout(resolve, 550));
+    }
+    if (!form.isConnected) return;
+    if (mode==='register') renderAuth('login', result.message);
+    else activateSession(result);
+  };
 }
 async function checkSession() {
   try {

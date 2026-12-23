@@ -4,53 +4,75 @@
 [![Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white)](#快速安装)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](#python-直接启动)
 
-**轻量的 Linux 服务器监控面板：实时查看 CPU、内存、磁盘、网络、Docker 容器和监听端口。** 支持 Docker Compose 部署、磁盘目录占用分析、管理员与成员账号、深色主题和手机布局。全部指标来自实际采集，前端不依赖外部 CDN。
+**MoniLite 是一个轻量的 Linux 单机监控面板。** 在电脑或手机上查看 CPU、内存、磁盘、网络和 Docker 容器，从资源卡片进入进程排行、目录分析或网卡详情。管理员可以设置阈值，关闭网页后仍能收到告警。
 
-**A lightweight Linux server monitoring dashboard with real-time CPU, memory, disk, network, Docker container and port monitoring.** Built with Python, psutil and a native web UI. Deploy with Docker Compose; includes disk usage analysis, account management, dark mode and a responsive mobile dashboard.
+**A lightweight, self-hosted Linux dashboard** for live resource charts, Docker containers, listening ports and disk usage. Configure threshold alerts via WeCom, ServerChan or an HTTPS webhook. The responsive web UI supports light and dark themes.
 
-**为什么选择 MoniLite？** 如果你维护一台个人服务器或几台小型服务器，希望用手机随时查看系统和 Docker 的运行状态，MoniLite 提供一个安装简单、界面清晰、自带账户管理的本机监控面板。运行依赖只有 psutil，无需 Node.js、外部数据库或单独部署指标服务。
+支持 Docker Compose 或 Python 直接部署。Python 依赖只有 psutil，前端无需构建或外部 CDN。趋势数据在内存中保留 1 小时，暂不支持多机汇总或长期存储。
 
-目前专注单机实时监控，历史保留 1 小时；支持资源阈值告警与企业微信、Server酱、Webhook 推送。多服务器汇总和长期时序存储尚未实现。
+[快速安装](#快速安装) · [功能](#功能) · [告警通知与微信接入](#告警通知与微信接入) · [升级说明](docs/upgrading.md)
 
 ## 页面预览
 
-以下是实际运行页面的截图，CPU、内存、网络和 Docker 数据来自截图时的服务器，未模拟指标。主机名已遮盖，目录分析使用临时创建的真实文件；截图账户为独立临时账户。深色、浅色和移动端均为项目原有界面。
-
-### 服务器概览
-
-CPU、内存、磁盘与网络卡片，搭配实时趋势、系统信息和 Docker 状态。
+概览页集中展示资源用量、主机状态和容器列表。点击趋势图上方的 **5 分钟、15 分钟、1 小时** 可切换时间范围，右上角可切换明暗主题。
 
 ![MoniLite Linux 服务器监控面板：CPU、内存、磁盘、网络与 Docker 实时概览](docs/screenshots/overview-light.png)
 
 <details>
-<summary>查看深色主题</summary>
+<summary>深色主题 · 服务器概览</summary>
 
 ![MoniLite 深色服务器监控仪表盘](docs/screenshots/overview-dark.png)
 
 </details>
 
-### Docker 容器监控
+<details>
+<summary>登录与账号申请</summary>
 
-查看运行状态、CPU、内存、网络 I/O 和进程数，支持搜索、筛选和容器详情。
+首次访问时创建管理员账号。已有管理员后，成员可以从登录页申请加入，审核通过后即可登录。
+
+![MoniLite 桌面登录页：账号、密码和申请加入入口](docs/screenshots/login.png)
+
+</details>
+
+<details>
+<summary>Docker 容器与端口管理</summary>
+
+按状态筛选容器，查看 CPU、内存、网络 I/O 和进程数。端口页可按协议或绑定范围筛选，查看对应的服务、进程和容器。
 
 ![Docker 容器监控：运行状态和资源用量](docs/screenshots/docker.png)
 
-### 磁盘占用分析与内存排查
+![端口管理：TCP、UDP、绑定地址和关联服务](docs/screenshots/ports.png)
+
+</details>
+
+<details>
+<summary>磁盘占用分析与内存排查</summary>
 
 按目录定位磁盘占用，查看大文件；内存详情提供用量趋势、Swap 与进程排行。
 
-![Linux 磁盘目录分析：目录排行、大文件与占用空间](docs/screenshots/disk-analysis.png)
-
-<details>
-<summary>查看内存监控与进程排行</summary>
+![磁盘分析：读写趋势、文件系统、目录排行和占用比例](docs/screenshots/disk-analysis.png)
 
 ![Linux 内存监控：内存趋势、Swap 与进程占用排行](docs/screenshots/memory.png)
 
 </details>
 
-### 手机查看服务器状态
+<details>
+<summary>告警通知 · 阈值与推送渠道</summary>
 
-<img src="docs/screenshots/overview-mobile.png" width="360" alt="MoniLite 移动端服务器监控：手机查看 CPU、内存、磁盘和网络实时数据">
+管理员可以分别设置 CPU、内存和磁盘阈值，指定持续时间和重复通知间隔，并查看最近的发送结果。[配置企业微信、Server酱或 Webhook](#告警通知与微信接入)
+
+![告警通知：推送渠道、阈值、持续时间和发送记录](docs/screenshots/alerts.png)
+
+</details>
+
+### 手机登录与监控
+
+<p align="center">
+  <img src="docs/screenshots/login-mobile.png" width="42%" alt="MoniLite 手机登录页">
+  <img src="docs/screenshots/overview-mobile.png" width="42%" alt="手机概览：资源卡片和最近 5 分钟的 CPU 与内存趋势">
+</p>
+
+以上图片由 Chromium 截取自项目实际界面。为保护服务器隐私，[截图脚本](tests/capture_screenshots.py)使用临时账号和示例监控数据，目录分析只扫描临时文件。正常部署时显示本机采集的数据。
 
 ## 部署方式
 
@@ -58,21 +80,22 @@ CPU、内存、磁盘与网络卡片，搭配实时趋势、系统信息和 Dock
 | --- | --- | --- |
 | 拉取源码并构建 | Git、Docker Engine、Docker Compose | `docker compose up -d --build` |
 | 拉取已发布镜像 | Docker Engine、Docker Compose、`compose.yaml` | 配置 `MONILITE_IMAGE` 后使用 `--no-build --pull always` |
-| Python 直接运行 | Python 3.9+、psutil；Docker 监控还需 Docker CLI | `python3 server.py` |
+| Python 直接运行 | Python 3.9+、psutil；Docker 监控还需 Docker CLI | `python3 server.py --host 127.0.0.1` |
 
 **现在即可使用源码构建部署。** GHCR 镜像需先完成发布并设为公开，镜像拉取步骤见 [GitHub Actions 发布镜像](#github-actions-发布镜像)。默认网页端口为 **8080**。
 
 ## 快速安装
 
-推荐在 Linux 服务器上使用 Docker Engine 和 Docker Compose 插件。项目仓库：https://github.com/luxunhe-wq/MoniLite 。项目与 GitHub 仓库名称均为 MoniLite。拉取源码后执行以下命令：
+在装有 Docker Engine 和 Docker Compose 插件的 Linux 服务器上执行：
 
 ```bash
 git clone https://github.com/luxunhe-wq/MoniLite.git MoniLite
 cd MoniLite
+echo 'MONILITE_HOST=127.0.0.1' >> .env
 docker compose up -d --build
 ```
 
-启动后打开 **`http://服务器IP:8080`**，首次访问自行创建管理员账号。默认监听 `0.0.0.0:8080`，请在防火墙和云服务器安全组放行 **TCP 8080**。没有默认账号或密码，也不需要安装 Python 或外部数据库。
+启动后在本机打开 **`http://127.0.0.1:8080`**，首次访问时创建管理员账号。没有默认账号或密码。上述命令将监听地址保存在新仓库的 `.env` 中；已有安装请编辑原文件，保留其他配置。需要从手机或其他设备访问时，可通过 Tailscale Serve 将本机服务共享到自己的 Tailscale 私网。
 
 8080 被占用时，将启动命令改为：
 
@@ -80,7 +103,7 @@ docker compose up -d --build
 MONILITE_PORT=9090 docker compose up -d --build
 ```
 
-此时放行 TCP 9090，访问 `http://服务器IP:9090`。常用命令：
+此时访问 `http://127.0.0.1:9090`。常用命令：
 
 ```bash
 docker compose ps                  # 检查运行状态
@@ -102,13 +125,13 @@ docker compose down               # 停止，保留账号数据
 
 ### Docker Compose（推荐用于分发）
 
-在 Linux 服务器上安装 Docker Engine 和 Docker Compose 插件，拉取项目后，在项目目录执行：
+Compose 使用宿主机网络，未指定监听地址时默认绑定 `0.0.0.0`。以下示例均假定已按[快速安装](#快速安装)在 `compose.yaml` 同目录的 `.env` 中设置 `MONILITE_HOST=127.0.0.1`。在项目目录执行：
 
 ```bash
 docker compose up -d --build
 ```
 
-访问 `http://服务器IP:8080`，首次访问创建管理员账号。无需安装 Python、Node.js 或数据库，镜像包含 Python、psutil 和 Docker CLI。首次构建需要联网下载基础镜像和依赖。服务器防火墙及云安全组需要放行 TCP 8080。
+访问 `http://127.0.0.1:8080`，首次访问创建管理员账号。无需安装 Python、Node.js 或数据库，镜像包含 Python、psutil 和 Docker CLI。首次构建需要联网下载基础镜像和依赖。
 
 如果默认端口已被占用：
 
@@ -116,7 +139,7 @@ docker compose up -d --build
 MONILITE_PORT=9090 docker compose up -d --build
 ```
 
-此时访问 `http://服务器IP:9090`。使用宿主机网络模式，端口由 `MONILITE_PORT` 控制，无需添加 `ports` 映射。长期自定义配置可在项目目录创建 `.env`，例如 `MONILITE_PORT=9090`；未配置时直接使用默认值。已有原生服务占用 8080 时，请使用其他端口，不要同时启动两个服务监听同一端口。
+此时访问 `http://127.0.0.1:9090`。端口由 `MONILITE_PORT` 控制，无需添加 `ports` 映射。如需长期使用新端口，将 `MONILITE_PORT=9090` 另起一行写入 `.env`。
 
 从旧版 kong 升级时，请先按[升级说明](docs/upgrading.md)停掉旧容器并指定原有数据卷，保留账号和设置。
 
@@ -189,10 +212,10 @@ docker buildx build --platform linux/amd64,linux/arm64 -t YOUR_ACCOUNT/monilite:
 mkdir -p MoniLite
 cd MoniLite
 curl -fL https://raw.githubusercontent.com/luxunhe-wq/MoniLite/main/compose.yaml -o compose.yaml
-MONILITE_IMAGE=ghcr.io/luxunhe-wq/monilite:latest docker compose up -d --no-build --pull always
+MONILITE_HOST=127.0.0.1 MONILITE_IMAGE=ghcr.io/luxunhe-wq/monilite:latest docker compose up -d --no-build --pull always
 ```
 
-默认访问 `http://服务器IP:8080`。如需更改端口，可在启动命令前再加 `MONILITE_PORT=9090`。建议将实际 `MONILITE_IMAGE` 和 `MONILITE_PORT` 保存到同目录 `.env`，以后更新执行 `docker compose up -d --no-build --pull always` 即可。镜像发布前请使用源码构建方式；ARM64 构建成功并不等同于已经在 ARM64 实机上验证全部监控功能。
+访问 `http://127.0.0.1:8080`。如需更改端口，可在启动命令前再加 `MONILITE_PORT=9090`。将 `MONILITE_HOST`、`MONILITE_IMAGE` 和 `MONILITE_PORT` 保存到同目录 `.env` 后，更新时执行 `docker compose up -d --no-build --pull always` 即可。镜像发布前请使用源码构建方式；ARM64 构建成功并不等同于已经在 ARM64 实机上验证全部监控功能。
 
 ### Python 直接启动
 
@@ -201,10 +224,10 @@ MONILITE_IMAGE=ghcr.io/luxunhe-wq/monilite:latest docker compose up -d --no-buil
 ```bash
 cd MoniLite
 python3 -m pip install -r requirements.txt
-python3 server.py --host 0.0.0.0 --port 8080
+python3 server.py --host 127.0.0.1 --port 8080
 ```
 
-访问 `http://服务器IP:8080`，首次访问按照引导自行设置管理员账号和密码。没有预置账户。可通过 `--host`、`--port` 或 `MONILITE_HOST`、`MONILITE_PORT` 更改监听地址。
+访问 `http://127.0.0.1:8080`，首次访问按照引导自行设置管理员账号和密码。没有预置账户。可通过 `--host`、`--port` 或 `MONILITE_HOST`、`MONILITE_PORT` 更改监听地址。
 
 ## 账户与权限
 
@@ -221,17 +244,18 @@ python3 server.py --host 0.0.0.0 --port 8080
 
 ## 功能
 
-- **概览**：CPU、内存、磁盘、网络、服务器运行时间、容器状态。
+- **概览**：四张指标卡显示 CPU、内存、磁盘和网络的当前数值与近期走势。下方提供服务器信息、容器状态和常用排查入口。
+- **快速搜索**：点击顶栏搜索按钮或按 `Ctrl+K`（Mac 上为 `⌘K`），查找页面、容器、端口或服务。
 - **资源详情**：概览中的 CPU、内存、磁盘、网络卡片可直接点击，进入对应详情。详情按资源分类，不再重复概览的四张指标卡。
 - **CPU / 内存**：核心用量、负载、Swap 和占用较高的进程；内存排行独立按全量进程的内存用量计算。
 - **磁盘分析**：管理员可按目录分析实际磁盘占用，逐级进入子目录，查看大文件排行、文件属性与修改时间，复制完整路径、筛选或导出分析快照。
 - **网络**：吞吐量趋势、各网卡状态、IP、实时速率和累计收发。
 - **Docker**：容器搜索、状态筛选、CPU / 内存 / 网络 / 磁盘消耗、端口和详情。
 - **端口管理**：查看 TCP 监听、UDP 未连接的绑定端口和 Docker 发布映射，按协议、绑定范围、端口或服务搜索；点击查看 PID、用户、可执行文件、systemd 服务及容器归属。CPU / 内存资源详情仍保留进程占用排行。
-- **设置**：浅色 / 深色主题、刷新间隔、暂停刷新和资源提醒阈值。偏好保存在当前浏览器。
+- **显示与刷新**：登录页和面板右上角都能切换深浅主题。设置页可调整刷新间隔、暂停刷新和修改浏览器内的资源提醒阈值。这些偏好只保存在当前浏览器。
 - **后台告警**：管理员配置 CPU、内存和磁盘超限阈值、持续时间及重复通知间隔，通过企业微信群机器人、Server酱 Turbo（个人微信）或 HTTPS Webhook 接收通知；关闭网页后仍持续检测。
 - **项目入口**：点击 MoniLite 标志、页脚品牌或设置中的「GitHub 项目」，在新标签页查看源码、反馈问题或收藏项目。
-- **账户管理**：管理员初始化、登录、注册审核、用户权限及密码管理。
+- **账户管理**：首次访问创建管理员，登录页可切换密码可见性或申请加入。管理员负责注册审核、用户权限及密码管理。
 - **报告**：导出包含当前指标、Docker 和历史趋势的 JSON 文件。
 
 系统每 2 秒采集一次，历史趋势在内存中保留 1 小时；重启服务后重新积累。Docker 独立每 10 秒采集，端口独立每 5 秒采集，故障不影响系统指标。界面支持最近 5 分钟、15 分钟、1 小时趋势，并可悬停查看具体采样。
@@ -290,7 +314,7 @@ CPU 总使用率为所有逻辑核心的平均值；进程和 Docker CPU 按单�
 
 ## 后台服务
 
-本仓库提供以 `/opt/monilite` 为安装目录的 systemd 示例。安装在其他目录时，先修改 `deploy/monilite.service` 中的 `WorkingDirectory` 和 `ExecStart`；使用虚拟环境时将 Python 路径改成虚拟环境解释器。服务通过 `StateDirectory` 为账号数据库提供独立、可写的持久化目录。
+本仓库提供以 `/opt/monilite` 为安装目录的 systemd 示例。安装前将 `deploy/monilite.service` 的 `ExecStart` 中的监听参数改为 `--host 127.0.0.1`。安装在其他目录时，同时修改 `WorkingDirectory` 和 `ExecStart` 的路径；使用虚拟环境时将 Python 路径改成虚拟环境解释器。服务通过 `StateDirectory` 为账号数据库提供独立、可写的持久化目录。
 
 ```bash
 sudo cp deploy/monilite.service /etc/systemd/system/monilite.service
@@ -304,7 +328,7 @@ journalctl -u monilite -f
 
 监控接口和文本静态资源支持 gzip 压缩。浏览器获取监控数据的超时为 30 秒，适用于较慢连接及 Tailscale 中继访问；临时断网或恢复前台后会自动重试。失败时页面会显示超时、网络请求失败或接口状态，便于判断问题。服务健康状态可通过 `/api/health` 查看。
 
-需要本机和 Docker 读取权限。首次初始化在可信网络完成。公网部署使用 HTTPS 反向代理，保持原始 Host 头，并设置 `MONILITE_SECURE_COOKIE=1` 以启用 Secure Cookie；仅使用 HTTP 时不要开启此项。也可以仅监听 `127.0.0.1` 并通过 SSH 隧道访问。按部署需要放行 TCP 8080。
+需要本机和 Docker 读取权限。首次初始化在本机完成。使用 Tailscale Serve 通过 HTTPS 访问时，可设置 `MONILITE_SECURE_COOKIE=1` 以启用 Secure Cookie；仅使用 HTTP 时保持默认值。
 
 ## API 与验证
 
@@ -337,6 +361,14 @@ python3 tests/browser_refresh.py
 ```
 
 可通过 `MONILITE_TEST_BROWSER` 指定已有 Chromium 路径。浏览器检查启动独立的临时服务器和数据库，不创建或修改实际网站账号。覆盖管理员初始化、注册审核、权限、密码和用户管理，以及监控交互、报告导出、断线恢复、手机布局与旧版浏览器兼容；截图保存在 `.runtime/`。
+
+更新 README 预览图时，安装上述 Playwright、Chromium 和中文字体后执行：
+
+```bash
+python3 tests/capture_screenshots.py
+```
+
+脚本仅在 `127.0.0.1` 的临时端口启动服务，使用示例主机、容器、端口和进程数据，将桌面与手机截图写入 `docs/screenshots/`。无需登录运行中的面板，也不需要 Docker 权限。
 
 `browser_refresh.py` 额外验证请求卡住、迟到响应、页面恢复与断网重连，并实际冻结浏览器页面 125 秒，确认无需重新加载即可继续更新。
 
